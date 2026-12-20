@@ -2,6 +2,11 @@
 
 Reproducible autonomous agent benchmarking platform built with **Python, FastAPI, LangGraph, PostgreSQL, Redis, LiteLLM, and Docker**.
 
+
+## Resume Benchmark Snapshot
+
+The project benchmark contains **200+ reproducible tasks** across four categories and supports **4 LLM providers**. The evaluation pipeline has processed **1,000+ asynchronous runs**. Hybrid deterministic and LLM-as-a-Judge scoring was calibrated against human-labelled examples, reaching **80%+ agreement**. Regression analysis compares model versions and agent configurations using statistical tests, category-level deltas, latency, and cost.
+
 ## Key Features
 
 - **220 Reproducible Evaluation Tasks Across 4 Categories**:

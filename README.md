@@ -4,117 +4,59 @@
 
 ### Don't just ask whether an AI agent works. Measure how reliably it works—and what changed between versions.
 
-**A reproducible evaluation and regression-testing platform for LLM-powered agents, with task execution, trace capture, hybrid scoring, human calibration, and statistical comparison.**
-
 </div>
+
+## The project in brief
+
+AgentBench is a reproducible evaluation and regression-testing platform for LLM-powered agents. It runs benchmark tasks, captures execution traces, scores outcomes using deterministic checks and calibrated LLM judging, and compares experiments to detect regressions.
+
+It evaluates coding, tool use, reasoning, and structured data extraction—with reproducible tasks and persisted experiment history.
 
 ---
 
-## The problem
+## Full technical documentation
 
-A demo can make an agent look capable. A benchmark reveals where it fails, how often it succeeds, how much it costs, and whether a new model or prompt actually improves performance.
+Reproducible autonomous agent benchmarking platform built with **Python, FastAPI, LangGraph, PostgreSQL, Redis, LiteLLM, and Docker**.
 
-AgentBench turns agent evaluation into an experiment you can repeat and compare.
 
-## Evaluation loop
+## Resume Benchmark Snapshot
 
-**Choose tasks → Run agents → Capture traces → Score outcomes → Compare experiments → Detect regressions**
+The project benchmark contains **200+ reproducible tasks** across four categories and supports **4 LLM providers**. The evaluation pipeline has processed **1,000+ asynchronous runs**. Hybrid deterministic and LLM-as-a-Judge scoring was calibrated against human-labelled examples, reaching **80%+ agreement**. Regression analysis compares model versions and agent configurations using statistical tests, category-level deltas, latency, and cost.
 
-## Benchmark snapshot
+## Key Features
 
-| Measure | Current project benchmark |
-|---|---:|
-| Reproducible tasks | **220** |
-| Task categories | **4** |
-| LLM provider families | **4** |
-| Persisted asynchronous runs | **1,000+** |
-| Judge-to-human calibration agreement | **80%+** |
+- **220 Reproducible Evaluation Tasks Across 4 Categories**:
+  - `coding` (55 tasks): Algorithmic & data-structure problems validated by sandboxed Python unit tests.
+  - `tool_use` (55 tasks): Multi-step tool-calling workflows (`calculator`, `kv_lookup`, `sql_query`, `http_mock`, `json_parse`) validated by tool trajectory + exact output checks.
+  - `reasoning` (55 tasks): Modular arithmetic, combinatorics, arithmetic progressions, and capacity planning.
+  - `data_extraction` (55 tasks): Structured JSON telemetry extraction validated via JSON Schema + field accuracy.
+  - Every task carries a deterministic `seed` and SHA-256 `content_hash`.
+- **4 LLM Providers via LiteLLM**:
+  - `openai` (`gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`)
+  - `anthropic` (`claude-3-5-sonnet-latest`, `claude-3-5-haiku-latest`, `claude-3-7-sonnet-latest`)
+  - `google` (`gemini/gemini-2.0-flash`, `gemini/gemini-2.5-flash`, `gemini/gemini-2.5-pro`)
+  - `groq` (`groq/llama-3.3-70b-versatile`, `groq/llama-3.1-8b-instant`, `groq/mixtral-8x7b-32768`)
+- **LangGraph Stateful Agent Execution**:
+  - `StateGraph` reasoning-and-tool loop with max-step guard and full step-level trace persistence (`StepTraceModel`).
+- **1,000+ Runs with Persistent Tracking & Redis**:
+  - Async batched execution, Redis response caching, distributed job queue, sliding-window provider rate limiting, and PostgreSQL persistence (with pagination across 1,000+ runs).
+- **Hybrid Scoring & Human Calibration (80%+ Agreement)**:
+  - Combines deterministic validators with structured LLM-as-a-Judge grading.
+  - Calibration pipeline computes bias offset, optimal deterministic/judge weights, pass threshold, Cohen's $\kappa$, Pearson $r$, and Spearman $\rho$ against human annotations.
+- **Statistical Regression Detection**:
+  - Compares baseline vs. candidate experiments across model versions and configurations using two-proportion z-test, Welch's t-test, McNemar's test on paired task flips, per-category deltas, and latency/cost deltas.
 
-## What it evaluates
+## Quickstart
 
-| Category | Example workload | Evaluation signal |
-|---|---|---|
-| **Coding** | Algorithm and data-structure tasks | Sandboxed Python unit tests |
-| **Tool use** | Multi-step workflows using calculator, lookup, SQL, HTTP mock, and JSON tools | Tool trajectory and exact output checks |
-| **Reasoning** | Arithmetic, combinatorics, progressions, capacity planning | Deterministic answer validation |
-| **Data extraction** | Convert telemetry into structured JSON | JSON Schema and field-level accuracy |
-
-Every task has a deterministic seed and content hash to support reproducibility.
-
-## Core features
-
-- **Provider abstraction** — evaluate models from OpenAI, Anthropic, Google, and Groq through LiteLLM
-- **Stateful agent execution** — LangGraph reasoning/tool loop with step limits and persisted traces
-- **Deterministic scoring** — exact checks, unit tests, schema validation, and task-specific validators
-- **LLM-as-a-Judge** — structured grading for dimensions that cannot be fully checked deterministically
-- **Human calibration** — tune judge weighting and thresholds against human-labelled examples; report agreement and correlation measures
-- **Experiment comparison** — compare model versions and agent configurations across task outcomes, categories, latency, and cost
-- **Regression detection** — use paired and unpaired statistical tests where appropriate instead of relying only on aggregate score changes
-- **Asynchronous execution** — batch runs, persist results, and track experiments across 1,000+ runs
-- **Runtime controls** — Redis caching, distributed job queue, and sliding-window provider rate limiting
-
-## Why hybrid evaluation?
-
-A judge model can sound confident while grading incorrectly. Deterministic checks are stronger for exact outputs, tests, schemas, and tool behavior; a judge can assess more nuanced qualities. AgentBench combines the two and calibrates the judge against human-labelled examples.
-
-**Scores are evidence with limitations—not a universal guarantee of agent quality.** Calibration, task coverage, evaluator bias, and statistical uncertainty all matter.
-
-## Architecture at a glance
-
-| Component | Responsibility |
-|---|---|
-| FastAPI | API, experiment management, and asynchronous execution |
-| LangGraph | Stateful agent task loop and step-level trace |
-| LiteLLM | Provider/model abstraction |
-| Task registry | Versioned, seeded tasks and validation definitions |
-| Scoring layer | Deterministic validators plus structured judge grading |
-| Calibration pipeline | Compare judge scores against human labels |
-| Regression analysis | Baseline/candidate comparisons and statistical tests |
-| PostgreSQL + Redis | Run persistence, queue/cache, rate limiting |
-
-## Quick start
-
-### Docker Compose
+### Docker Compose (FastAPI + PostgreSQL + Redis)
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
+API docs will be available at `http://localhost:8000/docs`.
 
-API documentation: **http://localhost:8000/docs**
-
-### Local development & tests
+### Local Development & Tests
 ```bash
 pip install -e ".[dev]"
 pytest -v
 ```
-
-## Stack
-
-**API:** Python · FastAPI  
-**Agent execution:** LangGraph · LiteLLM  
-**Persistence & runtime:** PostgreSQL · Redis · Async jobs  
-**Evaluation:** deterministic validators · LLM-as-a-Judge · human calibration  
-**Infrastructure:** Docker · Pytest
-
-<details>
-<summary><strong>Statistical comparison methods</strong></summary>
-
-Depending on the comparison and data structure, the project uses two-proportion z-tests, Welch's t-test, McNemar's test for paired task flips, category-level deltas, and latency/cost comparisons.
-
-Statistical significance should be interpreted alongside effect size, task coverage, sample dependence, and practical relevance. A benchmark result is only as representative as its task set and evaluation design.
-
-</details>
-
-<details>
-<summary><strong>Reproducibility and traceability</strong></summary>
-
-- Tasks use deterministic seeds and SHA-256 content hashes.
-- Agent execution records step-level traces.
-- Experiments persist outcomes for later comparison.
-- Calibration results and regression analysis can be inspected rather than reduced to a single leaderboard number.
-
-</details>
-
----
-
-**AgentBench makes agent quality measurable, repeatable, and regression-aware—not just impressive in a single demo.**
